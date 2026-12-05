@@ -149,6 +149,8 @@ var langsNav = document.getElementById('langs');
 var sheet = document.getElementById('sheet');
 var frame = document.getElementById('frame');
 var cur = -1;
+// iframe 주소를 바꾸면 뒤로가기 기록이 쌓이므로, 매번 새 iframe으로 갈아끼움
+function setFrame(url){ var f = frame.cloneNode(false); f.removeAttribute('src'); if (url !== 'about:blank') f.src = url; frame.parentNode.replaceChild(f, frame); frame = f; }
 
 function thumb(id){ return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w480'; }
 function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
@@ -231,6 +233,7 @@ function render(){
 var IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function driveView(id){ return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
 function open(i){
+  if (!sheet.classList.contains('open')) { try { history.pushState({ v: 1 }, ''); } catch (e) {} }
   cur = i;
   var v = VIDEOS[i];
   var pl = document.getElementById('player');
@@ -240,19 +243,19 @@ function open(i){
   iv.hidden = true; iv.removeAttribute('src');
   setupTr(v);
   if (v.kind === 'image') {
-    pl.pause(); pl.removeAttribute('src'); pl.hidden = true; frame.hidden = true; frame.src = 'about:blank';
+    pl.pause(); pl.removeAttribute('src'); pl.hidden = true; frame.hidden = true; setFrame('about:blank');
     iv.hidden = false; iv.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(v.id) + '&sz=w2000';
   } else if (v.kind === 'pdf') {
     pl.pause(); pl.removeAttribute('src'); pl.hidden = true;
-    frame.hidden = false; frame.src = 'https://drive.google.com/file/d/' + encodeURIComponent(v.id) + '/preview';
+    frame.hidden = false; setFrame('https://drive.google.com/file/d/' + encodeURIComponent(v.id) + '/preview');
   } else if (v.yt) {
     pl.pause(); pl.removeAttribute('src'); pl.hidden = true;
     var yl = YT_LANG[LANG] || 'ko';
-    frame.hidden = false; frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?playsinline=1&rel=0&modestbranding=1&autoplay=1&cc_load_policy=1&cc_lang_pref=' + encodeURIComponent(yl) + '&hl=' + encodeURIComponent(yl);
+    frame.hidden = false; setFrame('https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?playsinline=1&rel=0&modestbranding=1&autoplay=1&cc_load_policy=1&cc_lang_pref=' + encodeURIComponent(yl) + '&hl=' + encodeURIComponent(yl));
     if (LANG !== 'ko') { sub.textContent = T('cc'); sub.hidden = false; }
   } else {
     pl.pause(); pl.removeAttribute('src'); pl.hidden = true;
-    frame.hidden = false; frame.src = 'https://drive.google.com/file/d/' + encodeURIComponent(v.id) + '/preview';
+    frame.hidden = false; setFrame('https://drive.google.com/file/d/' + encodeURIComponent(v.id) + '/preview');
   }
   document.getElementById('ext').href = v.yt ? 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id) : driveView(v.id);
   document.getElementById('s-title').textContent = v.title;
@@ -264,8 +267,13 @@ function open(i){
   document.getElementById('close').focus();
 }
 function close(){
+  if (history.state && history.state.v) { history.back(); return; }
+  doClose();
+}
+function doClose(){
+  if (!sheet.classList.contains('open')) return;
   sheet.classList.remove('open');
-  frame.src = 'about:blank';
+  setFrame('about:blank');
   var pl = document.getElementById('player'); pl.pause(); pl.removeAttribute('src'); pl.load();
   var iv = document.getElementById('imgview'); iv.hidden = true; iv.removeAttribute('src');
   document.body.style.overflow = '';
@@ -300,8 +308,17 @@ function setupTr(v){
 }
 document.getElementById('prev').onclick = function(){ if (cur > 0) open(cur - 1); };
 document.getElementById('next').onclick = function(){ if (cur < VIDEOS.length - 1) open(cur + 1); };
-function setMode(m){ MODE = m; VIDEOS = m === 'video' ? ALL.videos : ALL.posts; render(); window.scrollTo(0, 0); }
+function setMode(m, fromPop){
+  if (!fromPop && m !== MODE) {
+    if (m === 'video' && history.state && history.state.m) { history.back(); return; }
+    if (m !== 'video') { try { history.pushState({ m: m }, ''); } catch (e) {} }
+  }
+  MODE = m; VIDEOS = m === 'video' ? ALL.videos : ALL.posts; render(); window.scrollTo(0, 0); }
 Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function(b){ b.onclick = function(){ setMode(b.getAttribute('data-mode')); }; });
+window.addEventListener('popstate', function(){
+  if (sheet.classList.contains('open')) { doClose(); return; }
+  if (MODE !== 'video') setMode('video', true);
+});
 document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && sheet.classList.contains('open')) close(); });
 
 function apply(d){ ALL.videos = (d && d.videos) || []; ALL.posts = (d && d.posts) || []; VIDEOS = MODE === 'video' ? ALL.videos : ALL.posts; render(); }
