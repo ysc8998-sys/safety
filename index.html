@@ -78,6 +78,11 @@ footer{margin-top:36px;text-align:center;color:var(--muted);font-size:13px}
 .note{font-size:12px;color:var(--muted);margin:14px 0 0;text-align:center}
 html:not([lang="ko"]) .display,html:not([lang="ko"]) .bar strong{font-family:inherit;font-weight:700;letter-spacing:0}
 .bar{gap:14px}.bar>span{text-align:right}
+.stage{position:relative}
+.txt{position:absolute;inset:0;overflow:auto;background:#fff;color:#1A1A18;padding:18px 18px 28px;font-size:16px;line-height:1.7;white-space:pre-wrap;-webkit-overflow-scrolling:touch}
+.txt .mt{display:block;font-size:12px;color:#55544F;margin-bottom:12px}
+.trbar{display:flex;justify-content:center;padding:8px 12px 0}
+.trbtn{background:var(--brand);color:#fff;border-radius:999px;padding:10px 18px;font-weight:700;font-size:15px;min-height:44px}
 .sub{color:#bbb;font-size:12px;text-align:center;margin:0;padding:6px 12px 0}
 </style>
 </head>
@@ -97,7 +102,8 @@ html:not([lang="ko"]) .display,html:not([lang="ko"]) .bar strong{font-family:inh
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </header>
-  <div class="stage"><iframe id="frame" title="안전 영상" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><video id="player" controls playsinline preload="metadata" hidden></video><img id="imgview" alt="" hidden></div>
+  <div class="stage"><iframe id="frame" title="안전 영상" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><video id="player" controls playsinline preload="metadata" hidden></video><img id="imgview" alt="" hidden><div id="txt" class="txt" hidden></div></div>
+  <div class="trbar" id="trbar" hidden><button type="button" class="trbtn" id="trbtn"></button></div>
   <p class="sub" id="subhint" hidden></p>
   <div class="nav">
     <button class="round" id="prev" type="button" aria-label="이전 영상"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>이전</button>
@@ -115,17 +121,17 @@ var LANG_LIST = [
 var YT_LANG = { ko: 'ko', en: 'en', zh: 'zh-CN', vi: 'vi', uz: 'uz', km: 'km', my: 'my', th: 'th', ne: 'ne' };
 // app, team, video, post, mine, common, other, auto, new, empty, loading, error, image, prev, next, ext, close, cc
 var STR = {
-  ko: ['안전 자료실', '안전보건팀', '영상', '게시물', '한국어 자료', '공통 자료', '다른 언어 자료', '', '최신', '아직 올라온 자료가 없습니다.', '목록을 불러오는 중…', '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.', '이미지', '이전', '다음', '안 보이면 여기', '닫기', '자막이 안 보이면 화면의 CC 버튼을 누르세요'],
-  en: ['Safety Library', 'Safety & Health Team', 'Videos', 'Posts', 'In English', 'For everyone', '', 'Titles are machine-translated.', 'New', 'Nothing has been posted yet.', 'Loading…', 'Could not load the list. Please try again later.', 'Image', 'Prev', 'Next', 'Open here if it does not show', 'Close', 'No subtitles? Tap the CC button'],
-  zh: ['安全资料室', '安全保健组', '视频', '资料', '中文资料', '通用资料', '', '标题为机器翻译。', '最新', '暂无内容。', '正在加载…', '无法加载列表，请稍后再试。', '图片', '上一个', '下一个', '无法显示请点这里', '关闭', '没有字幕请点 CC 按钮'],
-  vi: ['Thư viện an toàn', 'Nhóm An toàn – Sức khỏe', 'Video', 'Bài đăng', 'Tài liệu tiếng Việt', 'Tài liệu chung', '', 'Tiêu đề được dịch tự động.', 'Mới', 'Chưa có nội dung.', 'Đang tải…', 'Không tải được danh sách. Vui lòng thử lại sau.', 'Hình ảnh', 'Trước', 'Tiếp', 'Không xem được? Bấm vào đây', 'Đóng', 'Không thấy phụ đề? Bấm nút CC'],
-  uz: ['Xavfsizlik kutubxonasi', 'Xavfsizlik va salomatlik jamoasi', 'Videolar', "E'lonlar", "O'zbek tilida", 'Umumiy materiallar', '', 'Sarlavhalar avtomatik tarjima qilingan.', 'Yangi', "Hali hech narsa joylanmagan.", 'Yuklanmoqda…', "Ro'yxatni yuklab bo'lmadi. Keyinroq qayta urinib ko'ring.", 'Rasm', 'Oldingi', 'Keyingi', "Ko'rinmasa, shu yerni bosing", 'Yopish', "Subtitr ko'rinmasa, CC tugmasini bosing"],
-  km: ['បណ្ណាល័យសុវត្ថិភាព', 'ក្រុមសុវត្ថិភាព និងសុខភាព', 'វីដេអូ', 'ឯកសារ', 'ឯកសារភាសាខ្មែរ', 'ឯកសាររួម', '', 'ចំណងជើងបកប្រែដោយម៉ាស៊ីន។', 'ថ្មី', 'មិនទាន់មានទេ។', 'កំពុងផ្ទុក…', 'មិនអាចផ្ទុកបញ្ជីបានទេ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។', 'រូបភាព', 'មុន', 'បន្ទាប់', 'បើមើលមិនឃើញ ចុចទីនេះ', 'បិទ', 'បើគ្មានអក្សររត់ ចុចប៊ូតុង CC'],
-  my: ['ဘေးကင်းရေး စာကြည့်တိုက်', 'ဘေးကင်းရေးနှင့် ကျန်းမာရေးအဖွဲ့', 'ဗီဒီယို', 'ပို့စ်', 'မြန်မာဘာသာ', 'အားလုံးအတွက်', '', 'ခေါင်းစဉ်များကို စက်ဖြင့် ဘာသာပြန်ထားသည်။', 'အသစ်', 'မရှိသေးပါ။', 'ဖွင့်နေသည်…', 'စာရင်းကို ဖွင့်၍မရပါ။ နောက်မှ ထပ်ကြိုးစားပါ။', 'ပုံ', 'ယခင်', 'နောက်တစ်ခု', 'မမြင်ရလျှင် ဤနေရာကို နှိပ်ပါ', 'ပိတ်ရန်', 'စာတန်းမပေါ်လျှင် CC ခလုတ်ကို နှိပ်ပါ'],
-  th: ['คลังความปลอดภัย', 'ทีมความปลอดภัยและอาชีวอนามัย', 'วิดีโอ', 'โพสต์', 'ภาษาไทย', 'สำหรับทุกคน', '', 'ชื่อเรื่องแปลโดยเครื่อง', 'ใหม่', 'ยังไม่มีเนื้อหา', 'กำลังโหลด…', 'โหลดรายการไม่ได้ โปรดลองใหม่ภายหลัง', 'รูปภาพ', 'ก่อนหน้า', 'ถัดไป', 'ถ้าดูไม่ได้ กดที่นี่', 'ปิด', 'ไม่มีคำบรรยาย? กดปุ่ม CC'],
-  ne: ['सुरक्षा पुस्तकालय', 'सुरक्षा तथा स्वास्थ्य टोली', 'भिडियो', 'पोस्ट', 'नेपाली भाषामा', 'सबैका लागि', '', 'शीर्षकहरू स्वचालित अनुवाद हुन्।', 'नयाँ', 'अहिलेसम्म केही छैन।', 'लोड हुँदैछ…', 'सूची लोड गर्न सकिएन। पछि फेरि प्रयास गर्नुहोस्।', 'तस्बिर', 'अघिल्लो', 'अर्को', 'देखिएन भने यहाँ थिच्नुहोस्', 'बन्द', 'उपशीर्षक छैन भने CC थिच्नुहोस्']
+  ko: ['안전 자료실', '안전보건팀', '영상', '게시물', '한국어 자료', '공통 자료', '다른 언어 자료', '', '최신', '아직 올라온 자료가 없습니다.', '목록을 불러오는 중…', '목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.', '이미지', '이전', '다음', '안 보이면 여기', '닫기', '자막이 안 보이면 화면의 CC 버튼을 누르세요', '번역 보기', '원본 보기', '번역을 준비하고 있습니다. 잠시 뒤 다시 보세요.', '자동 번역입니다.'],
+  en: ['Safety Library', 'Safety & Health Team', 'Videos', 'Posts', 'In English', 'For everyone', '', 'Titles are machine-translated.', 'New', 'Nothing has been posted yet.', 'Loading…', 'Could not load the list. Please try again later.', 'Image', 'Prev', 'Next', 'Open here if it does not show', 'Close', 'No subtitles? Tap the CC button', 'Read in English', 'View original', 'Translation is being prepared. Please check back later.', 'Machine translation (text only).'],
+  zh: ['安全资料室', '安全保健组', '视频', '资料', '中文资料', '通用资料', '', '标题为机器翻译。', '最新', '暂无内容。', '正在加载…', '无法加载列表，请稍后再试。', '图片', '上一个', '下一个', '无法显示请点这里', '关闭', '没有字幕请点 CC 按钮', '查看中文翻译', '查看原文', '翻译正在准备中，请稍后再看。', '机器翻译（仅文字）。'],
+  vi: ['Thư viện an toàn', 'Nhóm An toàn – Sức khỏe', 'Video', 'Bài đăng', 'Tài liệu tiếng Việt', 'Tài liệu chung', '', 'Tiêu đề được dịch tự động.', 'Mới', 'Chưa có nội dung.', 'Đang tải…', 'Không tải được danh sách. Vui lòng thử lại sau.', 'Hình ảnh', 'Trước', 'Tiếp', 'Không xem được? Bấm vào đây', 'Đóng', 'Không thấy phụ đề? Bấm nút CC', 'Xem bản dịch tiếng Việt', 'Xem bản gốc', 'Bản dịch đang được chuẩn bị. Vui lòng xem lại sau.', 'Bản dịch tự động (chỉ phần chữ).'],
+  uz: ['Xavfsizlik kutubxonasi', 'Xavfsizlik va salomatlik jamoasi', 'Videolar', "E'lonlar", "O'zbek tilida", 'Umumiy materiallar', '', 'Sarlavhalar avtomatik tarjima qilingan.', 'Yangi', "Hali hech narsa joylanmagan.", 'Yuklanmoqda…', "Ro'yxatni yuklab bo'lmadi. Keyinroq qayta urinib ko'ring.", 'Rasm', 'Oldingi', 'Keyingi', "Ko'rinmasa, shu yerni bosing", 'Yopish', "Subtitr ko'rinmasa, CC tugmasini bosing", "O'zbekcha tarjimasini ko'rish", "Asl nusxani ko'rish", "Tarjima tayyorlanmoqda. Keyinroq qayta ko'ring.", "Avtomatik tarjima (faqat matn)."],
+  km: ['បណ្ណាល័យសុវត្ថិភាព', 'ក្រុមសុវត្ថិភាព និងសុខភាព', 'វីដេអូ', 'ឯកសារ', 'ឯកសារភាសាខ្មែរ', 'ឯកសាររួម', '', 'ចំណងជើងបកប្រែដោយម៉ាស៊ីន។', 'ថ្មី', 'មិនទាន់មានទេ។', 'កំពុងផ្ទុក…', 'មិនអាចផ្ទុកបញ្ជីបានទេ។ សូមព្យាយាមម្តងទៀតនៅពេលក្រោយ។', 'រូបភាព', 'មុន', 'បន្ទាប់', 'បើមើលមិនឃើញ ចុចទីនេះ', 'បិទ', 'បើគ្មានអក្សររត់ ចុចប៊ូតុង CC', 'មើលការបកប្រែជាភាសាខ្មែរ', 'មើលឯកសារដើម', 'ការបកប្រែកំពុងរៀបចំ។ សូមមើលម្តងទៀតនៅពេលក្រោយ។', 'ការបកប្រែដោយម៉ាស៊ីន (តែអត្ថបទ)។'],
+  my: ['ဘေးကင်းရေး စာကြည့်တိုက်', 'ဘေးကင်းရေးနှင့် ကျန်းမာရေးအဖွဲ့', 'ဗီဒီယို', 'ပို့စ်', 'မြန်မာဘာသာ', 'အားလုံးအတွက်', '', 'ခေါင်းစဉ်များကို စက်ဖြင့် ဘာသာပြန်ထားသည်။', 'အသစ်', 'မရှိသေးပါ။', 'ဖွင့်နေသည်…', 'စာရင်းကို ဖွင့်၍မရပါ။ နောက်မှ ထပ်ကြိုးစားပါ။', 'ပုံ', 'ယခင်', 'နောက်တစ်ခု', 'မမြင်ရလျှင် ဤနေရာကို နှိပ်ပါ', 'ပိတ်ရန်', 'စာတန်းမပေါ်လျှင် CC ခလုတ်ကို နှိပ်ပါ', 'မြန်မာဘာသာပြန် ကြည့်ရန်', 'မူရင်း ကြည့်ရန်', 'ဘာသာပြန်ကို ပြင်ဆင်နေဆဲဖြစ်သည်။ နောက်မှ ပြန်ကြည့်ပါ။', 'စက်ဖြင့် ဘာသာပြန်ထားသည် (စာသားသာ)။'],
+  th: ['คลังความปลอดภัย', 'ทีมความปลอดภัยและอาชีวอนามัย', 'วิดีโอ', 'โพสต์', 'ภาษาไทย', 'สำหรับทุกคน', '', 'ชื่อเรื่องแปลโดยเครื่อง', 'ใหม่', 'ยังไม่มีเนื้อหา', 'กำลังโหลด…', 'โหลดรายการไม่ได้ โปรดลองใหม่ภายหลัง', 'รูปภาพ', 'ก่อนหน้า', 'ถัดไป', 'ถ้าดูไม่ได้ กดที่นี่', 'ปิด', 'ไม่มีคำบรรยาย? กดปุ่ม CC', 'อ่านคำแปลภาษาไทย', 'ดูต้นฉบับ', 'กำลังเตรียมคำแปล โปรดกลับมาดูภายหลัง', 'แปลโดยเครื่อง (เฉพาะข้อความ)'],
+  ne: ['सुरक्षा पुस्तकालय', 'सुरक्षा तथा स्वास्थ्य टोली', 'भिडियो', 'पोस्ट', 'नेपाली भाषामा', 'सबैका लागि', '', 'शीर्षकहरू स्वचालित अनुवाद हुन्।', 'नयाँ', 'अहिलेसम्म केही छैन।', 'लोड हुँदैछ…', 'सूची लोड गर्न सकिएन। पछि फेरि प्रयास गर्नुहोस्।', 'तस्बिर', 'अघिल्लो', 'अर्को', 'देखिएन भने यहाँ थिच्नुहोस्', 'बन्द', 'उपशीर्षक छैन भने CC थिच्नुहोस्', 'नेपालीमा अनुवाद हेर्नुहोस्', 'मूल हेर्नुहोस्', 'अनुवाद तयार हुँदैछ। पछि फेरि हेर्नुहोस्।', 'स्वचालित अनुवाद (पाठ मात्र)।']
 };
-var K = ['app','team','video','post','mine','common','other','auto','new','empty','loading','error','image','prev','next','ext','close','cc'];
+var K = ['app','team','video','post','mine','common','other','auto','new','empty','loading','error','image','prev','next','ext','close','cc','read','orig','notyet','mt'];
 function T(key){ var a = STR[LANG] || STR.ko; return a[K.indexOf(key)]; }
 
 var LANG = (function(){
@@ -232,6 +238,7 @@ function open(i){
   var sub = document.getElementById('subhint');
   sub.hidden = true;
   iv.hidden = true; iv.removeAttribute('src');
+  setupTr(v);
   if (v.kind === 'image') {
     pl.pause(); pl.removeAttribute('src'); pl.hidden = true; frame.hidden = true; frame.src = 'about:blank';
     iv.hidden = false; iv.src = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(v.id) + '&sz=w2000';
@@ -262,8 +269,35 @@ function close(){
   var pl = document.getElementById('player'); pl.pause(); pl.removeAttribute('src'); pl.load();
   var iv = document.getElementById('imgview'); iv.hidden = true; iv.removeAttribute('src');
   document.body.style.overflow = '';
+  setupTr(null);
 }
 document.getElementById('close').onclick = close;
+var TRC = {};
+function setupTr(v){
+  var bar = document.getElementById('trbar'), btn = document.getElementById('trbtn'), box = document.getElementById('txt');
+  box.hidden = true; box.textContent = '';
+  bar.hidden = !(v && v.kind && LANG !== 'ko');
+  if (bar.hidden) return;
+  btn.textContent = T('read');
+  btn.onclick = function(){
+    if (!box.hidden) { box.hidden = true; btn.textContent = T('read'); return; }
+    box.hidden = false; btn.textContent = T('orig');
+    var key = v.id + '|' + LANG;
+    function show(t){
+      box.textContent = '';
+      if (!t) { box.appendChild(el('span', 'mt', T('notyet'))); return; }
+      box.appendChild(el('span', 'mt', T('mt')));
+      box.appendChild(document.createTextNode(t));
+      box.scrollTop = 0;
+    }
+    if (TRC[key] !== undefined) { show(TRC[key]); return; }
+    box.appendChild(el('span', 'mt', T('loading')));
+    fetch(API + '&tr=' + encodeURIComponent(v.id) + '&lang=' + LANG + '&t=' + Date.now(), { credentials: 'omit' })
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if (d && d.text) TRC[key] = d.text; show(d && d.text); })
+      .catch(function(){ show(null); });
+  };
+}
 document.getElementById('prev').onclick = function(){ if (cur > 0) open(cur - 1); };
 document.getElementById('next').onclick = function(){ if (cur < VIDEOS.length - 1) open(cur + 1); };
 function setMode(m){ MODE = m; VIDEOS = m === 'video' ? ALL.videos : ALL.posts; render(); window.scrollTo(0, 0); }
